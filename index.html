@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>内容填充 · Setting 栏目部署</title>
+<style>
+  :root{
+    --primary:#1677ff;
+    --primary-hover:#4096ff;
+    --primary-bg:#e6f4ff;
+    --danger:#ff4d4f;
+    --text:#1f2329;
+    --text-2:#646a73;
+    --text-3:#8f959e;
+    --border:#e5e6eb;
+    --border-light:#f0f0f0;
+    --bg:#f5f6f8;
+    --card:#ffffff;
+    --radius:6px;
+    --shadow:0 2px 8px rgba(31,35,41,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+    font-size:13px;color:var(--text);background:var(--bg);line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+  button{cursor:pointer}
+  .app{display:flex;min-height:100vh}
+
+  /* ---------- Sidebar (海外综合Launcher) ---------- */
+  .sidebar{
+    width:220px;flex:0 0 220px;background:#001629;color:#b7c2d0;
+    display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;
+  }
+  .brand{
+    height:66px;display:flex;align-items:center;gap:9px;padding:0 16px;flex:0 0 66px;
+    color:#fff;font-weight:600;font-size:15.5px;letter-spacing:.2px;white-space:nowrap;
+  }
+  .brand-mark{width:34px;height:24px;flex:0 0 34px;color:#fff}
+  .brand-mark svg{width:34px;height:24px;display:block}
+  .nav{padding:8px 0 20px}
+  .nav-item{
+    display:flex;align-items:center;gap:11px;height:42px;padding:0 14px 0 18px;cursor:pointer;
+    color:#b7c2d0;font-size:13.5px;user-select:none;transition:background .15s,color .15s;
+  }
+  .nav-item:hover{background:rgba(255,255,255,.05);color:#fff}
+  .nav-item.open{color:#e6ecf3}
+  .nav-item svg.nav-ico{width:17px;height:17px;flex:0 0 17px;stroke-width:1.5}
+  .nav-chevron{width:12px;height:12px;margin-left:auto;color:#7f8d9e;flex:0 0 12px;transition:transform .18s}
+  .nav-item.open .nav-chevron{transform:rotate(180deg)}
+  .nav-sub .nav-item{
+    height:40px;padding-left:44px;font-size:13.5px;color:#b7c2d0;
+  }
+  .nav-sub .nav-item.active{background:#1890ff;color:#fff;font-weight:500}
+  .nav-sub .nav-item.active:hover{background:#1890ff;color:#fff}
+
+  /* ---------- Main ---------- */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{
+    height:56px;background:#fff;border-bottom:1px solid var(--border-light);
+    display:flex;align-items:center;justify-content:space-between;padding:0 24px;gap:16px;
+    position:sticky;top:0;z-index:20;
+  }
+  .crumb{display:flex;align-items:center;gap:8px;color:var(--text-3);font-size:12.5px;white-space:nowrap}
+  .crumb b{color:var(--text);font-weight:500}
+  .crumb .sep{color:#c9cdd4}
+  .crumb a{color:var(--text-3);text-decoration:none;cursor:pointer}
+  .crumb a:hover{color:var(--primary)}
+  .top-actions{display:flex;align-items:center;gap:10px}
+  .env-tag{font-size:11px;color:#52c41a;background:#f6ffed;border:1px solid #b7eb8f;padding:2px 8px;border-radius:10px}
+  .avatar{width:28px;height:28px;border-radius:50%;background:#e8edf5;color:#4b5b76;display:grid;place-items:center;font-size:11px;font-weight:600}
+  .content{padding:20px 24px 48px;max-width:1520px;width:100%;margin:0 auto}
+
+  /* ---------- Common UI ---------- */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 14px;
+    border:1px solid var(--border);border-radius:var(--radius);background:#fff;color:var(--text);
+    font-weight:500;transition:all .15s;white-space:nowrap;
+  }
+  .btn:hover{border-color:var(--primary);color:var(--primary)}
+  .btn:active{transform:translateY(.5px)}
+  .btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  .btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}
+  .btn-primary:hover{background:var(--primary-hover);border-color:var(--primary-hover);color:#fff}
+  .btn-text{border-color:transparent;background:transparent;color:var(--primary);padding:0 8px}
+  .btn-text:hover{background:var(--primary-bg)}
+  .btn-danger-text{border-color:transparent;background:transparent;color:var(--danger);padding:0 8px}
+  .btn-danger-text:hover{background:#fff2f0}
+  .btn-sm{height:26px;padding:0 10px;font-size:12px}
+  .btn:disabled,.btn-text:disabled{opacity:.45;cursor:not-allowed;border-color:var(--border);color:var(--text-3);background:#fafafa}
+  .btn svg{width:14px;height:14px}
+  .page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+  .page-title{font-size:19px;font-weight:600;margin:0;display:flex;align-items:center;gap:10px}
+  .page-desc{color:var(--text-3);font-size:12px;margin:4px 0 0}
+  .tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:1px 7px;border-radius:3px;line-height:18px;white-space:nowrap}
+  .tag-blue{background:var(--primary-bg);color:var(--primary);border:1px solid #bae0ff}
+  .tag-gray{background:#f5f5f5;color:var(--text-2);border:1px solid #e5e6eb}
+  .tag-orange{background:#fff7e6;color:#d46b08;border:1px solid #ffd591}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--border-light);margin-bottom:16px}
+  .section-title{
+    padding:14px 24px;font-size:14px;font-weight:600;border-bottom:1px solid var(--border-light);
+    display:flex;align-items:center;gap:8px;
+  }
+  .section-title .bar{width:3px;height:14px;background:var(--primary);border-radius:2px}
+  .section-body{padding:20px 24px 22px}
+  .form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 28px;align-items:start}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .field-label{font-size:13px;color:var(--text);font-weight:400}
+  .req::before{content:"*";color:var(--danger);margin-right:4px;font-family:simsun}
+  .input,.select{
+    height:32px;width:100%;border:1px solid #d9dde3;border-radius:var(--radius);background:#fff;
+    padding:0 11px;outline:none;transition:border-color .15s,box-shadow .15s;
+  }
+  .input:hover,.select:hover{border-color:#a8b0bc}
+  .input:focus,.select:focus{border-color:var(--primary);box-shadow:0 0 0 2px rgba(22,119,255,.12)}
+  .input::placeholder{color:#bfc4cc}
+  .input-locked{background:#f5f7fa;color:var(--text);font-weight:600;padding-right:64px}
+  .input-wrap{position:relative}
+  .input-lock-badge{
+    position:absolute;right:8px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:3px;
+    font-size:11px;color:var(--text-3);background:#eef0f3;padding:1px 6px;border-radius:3px;pointer-events:none;
+  }
+  .input-lock-badge svg{width:11px;height:11px}
+  .select{
+    appearance:none;-webkit-appearance:none;padding-right:30px;cursor:pointer;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238f959e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 10px center;
+  }
+  .select.placeholder{color:#bfc4cc}
+  .inline-with-icon{display:flex;gap:8px;align-items:center}
+  .inline-with-icon .select{flex:1}
+  .icon-btn{
+    width:32px;height:32px;flex:0 0 32px;border:1px solid #d9dde3;border-radius:var(--radius);background:#fff;
+    display:grid;place-items:center;color:var(--text-2);transition:all .15s;
+  }
+  .icon-btn:hover{border-color:var(--primary);color:var(--primary)}
+  .icon-btn svg{width:15px;height:15px}
+  .radio-row{display:flex;align-items:center;gap:20px;height:32px}
+  .radio-label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--text-2);user-select:none;white-space:nowrap}
+  .radio-label input{accent-color:var(--primary);width:14px;height:14px;margin:0;cursor:pointer}
+  .radio-label.checked{color:var(--text)}
+  .field-hint{font-size:11px;color:var(--text-3)}
+
+  /* multi-select country */
+  .multi-select{position:relative}
+  .multi-trigger{
+    min-height:32px;width:100%;border:1px solid #d9dde3;border-radius:var(--radius);background:#fff;
+    padding:3px 28px 3px 8px;display:flex;align-items:center;flex-wrap:wrap;gap:4px;cursor:pointer;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238f959e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 10px center;
+  }
+  .multi-trigger:hover{border-color:#a8b0bc}
+  .multi-trigger.open{border-color:var(--primary);box-shadow:0 0 0 2px rgba(22,119,255,.12)}
+  .multi-placeholder{color:#bfc4cc;padding-left:3px}
+  .chip{background:#f2f3f5;border:1px solid #e5e6eb;border-radius:3px;padding:0 5px;font-size:11px;display:inline-flex;align-items:center;gap:4px;height:22px}
+  .chip .x{cursor:pointer;color:var(--text-3);font-size:12px;line-height:1}
+  .chip .x:hover{color:var(--danger)}
+  .dropdown-panel{
+    position:absolute;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid var(--border);
+    border-radius:var(--radius);box-shadow:0 6px 18px rgba(0,0,0,.1);z-index:50;padding:6px;max-height:230px;overflow:auto;
+  }
+  .dropdown-option{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:4px;cursor:pointer}
+  .dropdown-option:hover{background:#f5f7fa}
+  .dropdown-option input{accent-color:var(--primary);margin:0}
+  .dropdown-btns{display:flex;justify-content:space-between;border-top:1px solid var(--border-light);margin-top:4px;padding:6px 4px 0}
+  .link-btn{border:0;background:none;color:var(--primary);font-size:12px;padding:2px 6px}
+  .link-btn:hover{text-decoration:underline}
+
+  /* info banner */
+  .notice{
+    display:flex;align-items:flex-start;gap:9px;background:#e6f4ff;border:1px solid #bae0ff;border-radius:var(--radius);
+    padding:10px 14px;margin:0 24px 16px;color:#0958d9;font-size:12px;line-height:1.65;
+  }
+  .notice svg{width:15px;height:15px;flex:0 0 15px;margin-top:2px}
+  .notice b{font-weight:600}
+
+  /* module table */
+  .table-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 24px;border-bottom:1px solid var(--border-light);flex-wrap:wrap}
+  .toolbar-left{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--text-2)}
+  .toolbar-right{display:flex;align-items:center;gap:8px}
+  table{width:100%;border-collapse:collapse}
+  th{
+    text-align:left;font-weight:600;font-size:12px;color:var(--text-2);background:#fafbfc;
+    padding:10px 14px;border-bottom:1px solid var(--border-light);white-space:nowrap;
+  }
+  td{padding:11px 14px;border-bottom:1px solid var(--border-light);vertical-align:middle;font-size:12.5px}
+  tbody tr:hover{background:#fafbfd}
+  tbody tr.dragging{opacity:.5;background:#f0f7ff}
+  tbody tr.drag-over td{border-top:2px solid var(--primary)}
+  .col-order{width:118px}
+  .col-name{width:34%}
+  .col-show{width:235px}
+  .col-i18n{width:34%}
+  .cell-select{max-width:340px}
+  .order-cell{display:flex;align-items:center;gap:6px}
+  .drag-handle{color:#bfc4cc;cursor:grab;display:grid;place-items:center;width:16px;height:22px}
+  .drag-handle:active{cursor:grabbing}
+  .drag-handle svg{width:13px;height:13px}
+  .order-num{
+    width:34px;height:24px;border:1px solid var(--border);border-radius:4px;text-align:center;background:#fafbfc;
+    font-size:12px;color:var(--text-2);display:grid;place-items:center;
+  }
+  .order-arrows{display:flex;flex-direction:column;gap:1px}
+  .order-arrows button{
+    width:20px;height:11px;border:0;background:transparent;color:#9aa1ad;padding:0;display:grid;place-items:center;line-height:1;
+  }
+  .order-arrows button:hover:not(:disabled){color:var(--primary)}
+  .order-arrows button:disabled{opacity:.28;cursor:not-allowed}
+  .order-arrows svg{width:10px;height:10px}
+  .module-name-cell{display:flex;align-items:center;gap:10px}
+  .module-icon{
+    width:30px;height:30px;border-radius:6px;background:#f2f5fa;color:#4b5b76;display:grid;place-items:center;flex:0 0 30px;
+  }
+  .module-icon svg{width:16px;height:16px}
+  .module-name{font-weight:600;color:var(--text);font-size:13px}
+  .module-sub{color:var(--text-3);font-size:11px;margin-top:1px}
+  .switch-wrap{display:inline-flex;align-items:center;gap:8px}
+  .switch{
+    position:relative;width:36px;height:20px;border-radius:10px;border:0;background:#d9dde3;padding:0;
+    transition:background .2s;flex:0 0 36px;
+  }
+  .switch::after{
+    content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;
+    box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s;
+  }
+  .switch.on{background:var(--primary)}
+  .switch.on::after{transform:translateX(16px)}
+  .switch.locked{opacity:.62;cursor:not-allowed}
+  .switch-hint{font-size:11px;color:var(--text-3);display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+  .switch-hint svg{width:11px;height:11px}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;color:var(--text-2)}
+  .ops-cell{display:flex;justify-content:flex-end;gap:2px}
+
+  /* ---------- TV Preview ---------- */
+  .preview-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .preview-hint{font-size:12px;color:var(--text-3)}
+  .tv-frame{
+    background:#0c0e14;border-radius:10px;padding:22px 26px 20px;color:#e9ecf2;
+    box-shadow:0 10px 30px rgba(12,14,20,.22);position:relative;overflow:hidden;
+  }
+  .tv-userbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
+  .tv-user-left{display:flex;align-items:center;gap:12px}
+  .tv-avatar{width:36px;height:36px;border-radius:50%;background:#2a2e3a;display:grid;place-items:center;color:#9aa1b0}
+  .tv-avatar svg{width:18px;height:18px}
+  .tv-name{font-size:14px;font-weight:600;color:#f2f4f8}
+  .tv-mail{font-size:10px;color:#7d8392;margin-top:2px}
+  .tv-manage{border:1px solid #363b49;background:#1b1e28;color:#c9cdd8;border-radius:4px;padding:5px 12px;font-size:10px}
+  .tv-settings{
+    border:1px solid rgba(255,255,255,.28);border-radius:4px;padding:12px 14px 10px;background:rgba(255,255,255,.015);
+  }
+  .tv-settings-title{font-size:12.5px;font-weight:700;color:#fff;margin:0 0 11px}
+  .tv-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+  .tv-card{
+    height:76px;background:#161922;border:1px solid #232733;border-radius:4px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+    color:#8c93a3;transition:all .18s;position:relative;
+  }
+  .tv-card svg{width:20px;height:20px}
+  .tv-card span{font-size:11.5px;letter-spacing:.1px}
+  .tv-card:hover{color:#fff;border-color:#495063}
+  .tv-footer{font-size:9.5px;color:#686e7d;margin-top:11px}
+  .tv-empty{font-size:11px;color:#7d8392;padding:18px;text-align:center}
+
+  /* ---------- List view ---------- */
+  .list-filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 24px;border-bottom:1px solid var(--border-light)}
+  .list-filters .input,.list-filters .select{width:210px}
+  .status-dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:middle}
+  .dot-green{background:#52c41a}.dot-gray{background:#bfc4cc}
+
+  /* ---------- Modal ---------- */
+  .modal-mask{
+    position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:100;display:none;align-items:center;justify-content:center;padding:20px;
+  }
+  .modal-mask.show{display:flex}
+  .modal{
+    background:#fff;border-radius:8px;width:100%;max-width:520px;box-shadow:0 12px 40px rgba(0,0,0,.2);overflow:hidden;
+    animation:pop .18s ease-out;
+  }
+  .modal.wide{max-width:1080px}
+  @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+  .modal-head{padding:16px 20px;border-bottom:1px solid var(--border-light);display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:600}
+  .modal-close{border:0;background:none;color:var(--text-3);font-size:18px;line-height:1;padding:4px}
+  .modal-close:hover{color:var(--text)}
+  .modal-body{padding:20px;display:flex;flex-direction:column;gap:16px;max-height:72vh;overflow:auto}
+  .modal-foot{padding:12px 20px;border-top:1px solid var(--border-light);display:flex;justify-content:flex-end;gap:8px;background:#fafbfc}
+  .icon-picker{display:flex;gap:8px;flex-wrap:wrap}
+  .icon-option{
+    width:42px;height:42px;border:1px solid var(--border);border-radius:6px;display:grid;place-items:center;cursor:pointer;color:var(--text-2);
+  }
+  .icon-option:hover{border-color:var(--primary)}
+  .icon-option.selected{border-color:var(--primary);background:var(--primary-bg);color:var(--primary)}
+  .icon-option svg{width:18px;height:18px}
+  .i18n-preview{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .i18n-item{border:1px solid var(--border-light);border-radius:6px;padding:10px 12px;background:#fafbfc}
+  .i18n-item .k{font-size:11px;color:var(--text-3);font-family:ui-monospace,monospace}
+  .i18n-item .v{font-size:13px;font-weight:600;margin-top:4px}
+
+  /* toast */
+  .toast{
+    position:fixed;top:70px;left:50%;transform:translateX(-50%) translateY(-10px);z-index:200;
+    background:#1f2329;color:#fff;padding:9px 16px;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.2);
+    font-size:12.5px;opacity:0;pointer-events:none;transition:all .2s;display:flex;align-items:center;gap:8px;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast svg{width:14px;height:14px;color:#95de64}
+  .footer-actions{
+    display:flex;gap:10px;justify-content:flex-end;padding:16px 24px;background:#fff;border:1px solid var(--border-light);
+    border-radius:var(--radius);box-shadow:var(--shadow);
+  }
+  .hidden{display:none!important}
+  @media (max-width:1100px){
+    .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .sidebar{width:180px;flex-basis:180px}
+  }
+  @media (max-width:760px){
+    .sidebar{display:none}
+    .form-grid{grid-template-columns:1fr}
+    .content{padding:14px}
+    .section-title,.section-body,.table-toolbar,.notice,.list-filters{padding-left:14px;padding-right:14px}
+    .notice{margin-left:14px;margin-right:14px}
+  }
+</style>
+</head>
+<body>
+
+<!-- SVG icon symbols -->
+<svg style="display:none" aria-hidden="true">
+  <symbol id="ic-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="ic-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></symbol>
+  <symbol id="ic-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="ic-rocket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></symbol>
+  <symbol id="ic-fire" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+  <symbol id="ic-feedback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="6" width="10" height="12" rx="1.5"/><line x1="10" y1="10" x2="14" y2="10"/><line x1="10" y1="13.5" x2="13" y2="13.5"/></symbol>
+  <symbol id="ic-usermode" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4H4v16h2"/><path d="M18 4h2v16h-2"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="10.8" r="1.2"/><path d="M9.9 14.4c.5-.9 1.2-1.3 2.1-1.3s1.6.4 2.1 1.3"/></symbol>
+  <symbol id="ic-about" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4H4v16h2"/><path d="M18 4h2v16h-2"/><circle cx="12" cy="12" r="4.2"/><line x1="12" y1="10.6" x2="12" y2="10.7"/><line x1="12" y1="12" x2="12" y2="14.4"/></symbol>
+  <symbol id="ic-legal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 7.8-7 10-4-2.2-7-5.5-7-10V6l7-3z"/><line x1="12" y1="9" x2="12" y2="13.2"/><line x1="12" y1="15.5" x2="12" y2="15.6"/></symbol>
+  <symbol id="ic-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
+  <symbol id="ic-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18z"/></symbol>
+  <symbol id="ic-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="ic-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><line x1="12" y1="8" x2="12" y2="8.1"/></symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></symbol>
+  <symbol id="ic-drag" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></symbol>
+  <symbol id="ic-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></symbol>
+  <symbol id="ic-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></symbol>
+  <symbol id="ic-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></symbol>
+  <symbol id="ic-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+  <symbol id="ic-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+  <symbol id="ic-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></symbol>
+  <symbol id="ic-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.6" y2="16.6"/></symbol>
+  <symbol id="ic-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.5 15a9 9 0 1 1-2.1-9.4L23 10"/></symbol>
+  <symbol id="ic-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></symbol>
+  <symbol id="ic-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></symbol>
+  <symbol id="ic-megaphone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l2.5 5h2l-1.6-5H13l7 4V6l-7 4H6L4 10a1 1 0 0 0-1 1z"/></symbol>
+  <symbol id="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3.6"/><line x1="12" y1="2.5" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="21.5"/><line x1="2.5" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="21.5" y2="12"/><line x1="5.3" y1="5.3" x2="7" y2="7"/><line x1="17" y1="17" x2="18.7" y2="18.7"/><line x1="18.7" y1="5.3" x2="17" y2="7"/><line x1="7" y1="17" x2="5.3" y2="18.7"/></symbol>
+  <symbol id="ic-tv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><line x1="7" y1="2.5" x2="12" y2="5"/><line x1="17" y1="2.5" x2="12" y2="5"/><line x1="6" y1="9" x2="6" y2="11"/></symbol>
+  <symbol id="ic-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1.5"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></symbol>
+  <symbol id="ic-layout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1.5"/><line x1="9" y1="4" x2="9" y2="20"/></symbol>
+</svg>
+
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar" aria-label="主导航">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter"><path d="M2 20 L10 5 L18 20 L26 5 L34 20"/></svg></span>
+      <span>海外综合Launcher</span>
+    </div>
+    <nav class="nav">
+      <div class="nav-item" onclick="navDemo(this)"><svg class="nav-ico"><use href="#ic-grid"/></svg>应用部署</div>
+      <div class="nav-item" onclick="navDemo(this)"><svg class="nav-ico"><use href="#ic-layout"/></svg>布局管理<svg class="nav-chevron"><use href="#ic-chevron-down"/></svg></div>
+      <div class="nav-item open" onclick="navDemo(this)"><svg class="nav-ico"><use href="#ic-doc"/></svg>内容填充<svg class="nav-chevron"><use href="#ic-chevron-down"/></svg></div>
+      <div class="nav-sub">
+        <div class="nav-item active" id="nav-deploy" onclick="showView('form')">内容填充列表</div>
+      </div>
+      <div class="nav-item" onclick="navDemo(this)"><svg class="nav-ico"><use href="#ic-clock"/></svg>TC投放计划<svg class="nav-chevron"><use href="#ic-chevron-down"/></svg></div>
+      <div class="nav-item" onclick="navDemo(this)"><svg class="nav-ico"><use href="#ic-megaphone"/></svg>营销管理<svg class="nav-chevron"><use href="#ic-chevron-down"/></svg></div>
+      <div class="nav-item" onclick="navDemo(this)"><svg class="nav-ico"><use href="#ic-globe"/></svg>分区域投放<svg class="nav-chevron"><use href="#ic-chevron-down"/></svg></div>
+      <div class="nav-item" onclick="navDemo(this)"><svg class="nav-ico"><use href="#ic-eye"/></svg>预览管理<svg class="nav-chevron"><use href="#ic-chevron-down"/></svg></div>
+      <div class="nav-item" onclick="navDemo(this)"><svg class="nav-ico"><use href="#ic-layers"/></svg>资源管理<svg class="nav-chevron"><use href="#ic-chevron-down"/></svg></div>
+      <div class="nav-item" onclick="navDemo(this)"><svg class="nav-ico"><use href="#ic-sun"/></svg>系统管理<svg class="nav-chevron"><use href="#ic-chevron-down"/></svg></div>
+      <div class="nav-item" onclick="navDemo(this)"><svg class="nav-ico"><use href="#ic-tv"/></svg>LiveTV投放计划<svg class="nav-chevron"><use href="#ic-chevron-down"/></svg></div>
+      <div class="nav-item" onclick="navDemo(this)"><svg class="nav-ico"><use href="#ic-globe"/></svg>Web配置管理<svg class="nav-chevron"><use href="#ic-chevron-down"/></svg></div>
+      <div class="nav-item" onclick="navDemo(this)"><svg class="nav-ico"><use href="#ic-refresh"/></svg>自动播策略</div>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb" id="crumb">
+        <a onclick="showView('form')">内容填充</a><span class="sep">/</span>
+        <a onclick="showView('form')">内容填充列表</a><span class="sep">/</span><b>新建</b>
+      </div>
+      <div class="top-actions">
+        <span class="env-tag">运营配置台</span>
+        <span class="avatar">PM</span>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- ============ 新建/编辑表单视图 ============ -->
+      <section id="view-form">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">新建 <span class="tag tag-orange"><svg style="width:11px;height:11px"><use href="#ic-lock"/></svg>系统内置 · 不可删除</span></h1>
+            <p class="page-desc">配置终端账号页 Setting 栏目的部署信息与模块展示，保存后实时下发至终端。</p>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn" onclick="showView('list')"><svg><use href="#ic-back"/></svg>返回列表</button>
+            <button class="btn" onclick="openI18nModal()"><svg><use href="#ic-globe"/></svg>国际化资源</button>
+            <button class="btn btn-primary" onclick="saveConfig()">保存配置</button>
+          </div>
+        </div>
+
+        <!-- 基础信息（1:1 参考截图） -->
+        <div class="card">
+          <div class="section-title"><span class="bar"></span>基础信息</div>
+          <div class="section-body">
+            <div class="form-grid">
+              <div class="field">
+                <label class="field-label req" for="schemeName">方案名称</label>
+                <div class="input-wrap">
+                  <input class="input input-locked" id="schemeName" value="【Setting栏目】【不可删除】" readonly aria-readonly="true" />
+                  <span class="input-lock-badge"><svg><use href="#ic-lock"/></svg>不可删除</span>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="deployPlan">部署方案</label>
+                <select class="select placeholder" id="deployPlan" onchange="syncPlaceholder(this)">
+                  <option value="" selected>请选择</option>
+                  <option>账号页默认部署</option>
+                  <option>账号页-东南亚专项</option>
+                  <option>账号页-欧美专项</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="countryBox">国家</label>
+                <div class="multi-select" id="countryBox">
+                  <div class="multi-trigger" id="countryTrigger" role="button" tabindex="0" aria-expanded="false" onclick="toggleCountry()">
+                    <span class="multi-placeholder" id="countryPlaceholder">请选择(若为空默认为全球)</span>
+                  </div>
+                  <div class="dropdown-panel hidden" id="countryPanel">
+                    <div id="countryOptions"></div>
+                    <div class="dropdown-btns">
+                      <button class="link-btn" onclick="clearCountries(event)">清空（默认全球）</button>
+                      <button class="link-btn" onclick="toggleCountry()">完成</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="remark">备注</label>
+                <input class="input" id="remark" placeholder="请输入" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 布局信息（1:1 参考截图） -->
+        <div class="card">
+          <div class="section-title"><span class="bar"></span>布局信息</div>
+          <div class="section-body">
+            <div class="form-grid">
+              <div class="field">
+                <label class="field-label req" for="layoutType">布局类型</label>
+                <select class="select" id="layoutType"><option selected>栏目布局</option><option>焦点图布局</option><option>通栏布局</option></select>
+              </div>
+              <div class="field">
+                <label class="field-label req">Block类型</label>
+                <div class="radio-row" role="radiogroup" aria-label="Block类型">
+                  <label class="radio-label" onclick="markRadio(this)"><input type="radio" name="blockType" value="栅格" />栅格</label>
+                  <label class="radio-label checked" onclick="markRadio(this)"><input type="radio" name="blockType" value="泳道" checked />泳道</label>
+                  <label class="radio-label" onclick="markRadio(this)"><input type="radio" name="blockType" value="EPG直播" />EPG直播</label>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label req" for="channelType">渠道类型</label>
+                <select class="select" id="channelType"><option selected>普通渠道</option><option>运营渠道</option><option>实验渠道</option></select>
+              </div>
+              <div class="field">
+                <label class="field-label req" for="layoutTpl">布局模板</label>
+                <select class="select placeholder" id="layoutTpl" onchange="syncPlaceholder(this)">
+                  <option value="" selected>请选择</option>
+                  <option>账号页 · Setting 四宫格模板</option>
+                  <option>账号页 · Setting 列表模板</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label req" for="i18nRes">国际化资源</label>
+                <div class="inline-with-icon">
+                  <select class="select placeholder" id="i18nRes" onchange="syncPlaceholder(this)">
+                    <option value="" selected>请选择</option>
+                    <option>account_setting_v7_5</option>
+                    <option>account_setting_global</option>
+                  </select>
+                  <button class="icon-btn" title="查看国际化资源" aria-label="查看国际化资源" onclick="openI18nModal()"><svg><use href="#ic-globe"/></svg></button>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="adPos">广告播放位置</label>
+                <input class="input" id="adPos" value="0" inputmode="numeric" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Setting 模块配置 -->
+        <div class="card">
+          <div class="section-title"><span class="bar"></span>Setting 模块配置 <span class="tag tag-blue" id="moduleCount">4 个模块</span></div>
+          <div class="notice">
+            <svg><use href="#ic-info"/></svg>
+            <div>
+              <b>配置说明：</b>终端 Setting 栏目固定包含 Feedback、User Mode、About、Legal &amp; Privacy 4 个内置模块，<b>是否显示开关默认打开，前端暂不支持关闭</b>（点击开关可查看提示）；<br/>
+              运营可<b>新增自定义模块</b>、替换<b>国际化资源</b>与配置<b>展示顺序</b>（支持拖拽或上下移动），终端预览随配置实时同步。
+            </div>
+          </div>
+          <div class="table-toolbar">
+            <div class="toolbar-left"><svg style="width:14px;height:14px;color:var(--primary)"><use href="#ic-grid"/></svg>模块列表按当前顺序下发至终端，序号 1 起</div>
+            <div class="toolbar-right">
+              <button class="btn btn-sm" onclick="resetModules()"><svg><use href="#ic-refresh"/></svg>恢复默认顺序</button>
+              <button class="btn btn-sm btn-primary" onclick="openModuleModal()"><svg><use href="#ic-plus"/></svg>新增模块</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table aria-label="Setting 模块配置">
+              <thead>
+                <tr>
+                  <th class="col-order">顺序</th>
+                  <th class="col-name">模块名称</th>
+                  <th class="col-show">是否显示</th>
+                  <th class="col-i18n">国际化资源</th>
+                </tr>
+              </thead>
+              <tbody id="moduleRows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 终端展示预览 -->
+        <div class="card">
+          <div class="section-title preview-head">
+            <span style="display:inline-flex;align-items:center;gap:8px"><span class="bar"></span>终端 Setting 展示预览 <span class="tag tag-gray">账号页</span></span>
+            <span class="preview-hint">与上方模块顺序、显示开关、国际化资源实时联动</span>
+          </div>
+          <div class="section-body">
+            <div class="tv-frame" aria-label="终端账号页 Settings 预览">
+              <div class="tv-userbar">
+                <div class="tv-user-left">
+                  <div class="tv-avatar"><svg><use href="#ic-user"/></svg></div>
+                  <div>
+                    <div class="tv-name">Username</div>
+                    <div class="tv-mail">user***@gmail.com &nbsp;&nbsp; ID: 10001439</div>
+                  </div>
+                </div>
+                <button class="tv-manage" type="button" onclick="toast('终端交互示意：Manage Account')">Manage Account</button>
+              </div>
+              <div class="tv-settings">
+                <div class="tv-settings-title">Settings</div>
+                <div class="tv-cards" id="tvCards"></div>
+                <div class="tv-footer">If you have any questions, please contact us at tcl.channel@tcl.com.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-actions">
+          <button class="btn" onclick="showView('list')">取消</button>
+          <button class="btn btn-primary" onclick="saveConfig()">保存配置</button>
+        </div>
+      </section>
+
+      <!-- ============ 部署方案列表视图 ============ -->
+      <section id="view-list" class="hidden">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">部署方案管理</h1>
+            <p class="page-desc">管理内容填充栏目部署方案；【Setting栏目】【不可删除】为系统内置方案，仅可编辑配置。</p>
+          </div>
+          <button class="btn btn-primary" onclick="showView('form')"><svg><use href="#ic-eye"/></svg>编辑 Setting 栏目配置</button>
+        </div>
+        <div class="card">
+          <div class="list-filters">
+            <input class="input" id="listSearch" placeholder="方案名称 / 备注" oninput="renderList()" />
+            <select class="select placeholder" id="listStatus" onchange="renderList()"><option value="">全部状态</option><option value="已生效">已生效</option><option value="草稿">草稿</option></select>
+            <button class="btn" onclick="document.getElementById('listSearch').value='';document.getElementById('listStatus').value='';renderList()">重置</button>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>方案名称</th><th>部署方案</th><th>国家</th><th>布局类型</th><th>Block类型</th><th>状态</th><th>操作</th></tr></thead>
+              <tbody id="listRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- 新增/编辑模块弹窗 -->
+<div class="modal-mask" id="moduleModal" role="dialog" aria-modal="true" aria-labelledby="moduleModalTitle">
+  <div class="modal">
+    <div class="modal-head"><span id="moduleModalTitle">新增模块</span><button class="modal-close" aria-label="关闭" onclick="closeModal('moduleModal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label class="field-label req">模块名称（终端展示）</label><input class="input" id="mName" placeholder="如：Help Center" /></div>
+      <div class="field"><label class="field-label req">国际化资源</label><select class="select mono" id="mI18n"></select></div>
+      <div class="field"><label class="field-label">模块图标</label>
+        <div class="icon-picker" id="iconPicker"></div>
+      </div>
+      <div class="field"><label class="field-label">是否显示</label>
+        <div class="switch-wrap"><button type="button" class="switch on" aria-pressed="true" disabled></button><span class="switch-hint">默认打开，可关闭（自定义模块）</span></div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn" onclick="closeModal('moduleModal')">取消</button><button class="btn btn-primary" onclick="submitModule()">确定</button></div>
+  </div>
+</div>
+
+<!-- 国际化资源弹窗 -->
+<div class="modal-mask" id="i18nModal" role="dialog" aria-modal="true" aria-labelledby="i18nModalTitle">
+  <div class="modal">
+    <div class="modal-head"><span id="i18nModalTitle">国际化资源 · Setting 栏目</span><button class="modal-close" aria-label="关闭" onclick="closeModal('i18nModal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label class="field-label">资源包</label><select class="select"><option>account_setting_v7_5</option><option>account_setting_global</option></select></div>
+      <div class="field"><label class="field-label">模块文案</label><div class="i18n-preview" id="i18nPreview"></div></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-primary" onclick="closeModal('i18nModal')">知道了</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><svg><use href="#ic-check"/></svg><span id="toastMsg"></span></div>
+
+<script>
+(function(){
+  'use strict';
+
+  var DEFAULT_MODULES = [
+    {id:'feedback', name:'Feedback',       i18n:'setting_module_feedback',       icon:'ic-feedback', show:true, locked:true},
+    {id:'usermode', name:'User Mode',      i18n:'setting_module_user_mode',      icon:'ic-usermode', show:true, locked:true},
+    {id:'about',    name:'About',          i18n:'setting_module_about',          icon:'ic-about',    show:true, locked:true},
+    {id:'legal',    name:'Legal & Privacy',i18n:'setting_module_legal_privacy',  icon:'ic-legal',    show:true, locked:true}
+  ];
+  var I18N_OPTIONS = [
+    {value:'setting_module_feedback',      label:'setting_module_feedback'},
+    {value:'setting_module_user_mode',     label:'setting_module_user_mode'},
+    {value:'setting_module_about',         label:'setting_module_about'},
+    {value:'setting_module_legal_privacy', label:'setting_module_legal_privacy'},
+    {value:'account_setting_v7_5',         label:'account_setting_v7_5'},
+    {value:'account_setting_global',       label:'account_setting_global'}
+  ];
+  var ICONS = [
+    {id:'ic-feedback', label:'Feedback'},
+    {id:'ic-usermode', label:'User Mode'},
+    {id:'ic-about', label:'About'},
+    {id:'ic-legal', label:'Legal'},
+    {id:'ic-star', label:'Star'},
+    {id:'ic-globe', label:'Globe'}
+  ];
+  var COUNTRIES = ['美国 US','英国 GB','法国 FR','德国 DE','西班牙 ES','意大利 IT','日本 JP','韩国 KR','泰国 TH','印尼 ID','菲律宾 PH','马来西亚 MY','新加坡 SG','巴西 BR','墨西哥 MX','沙特 SA','阿联酋 AE'];
+
+  var state = {
+    modules: clone(DEFAULT_MODULES),
+    countries: [],
+    editingId: null,
+    modalIcon: 'ic-star',
+    dragIndex: null
+  };
+
+  var SCHEMES = [
+    {name:'【Setting栏目】【不可删除】', plan:'账号页默认部署', country:'全球（默认）', layout:'栏目布局', block:'泳道', status:'已生效', builtin:true},
+    {name:'【账号页】【Continue Watching】', plan:'账号页默认部署', country:'US, GB, FR', layout:'栏目布局', block:'泳道', status:'已生效'},
+    {name:'【账号页】【Watchlist推荐】', plan:'账号页-东南亚专项', country:'TH, ID, PH', layout:'栏目布局', block:'栅格', status:'草稿'}
+  ];
+
+  function clone(o){ return JSON.parse(JSON.stringify(o)); }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function icon(id){ return '<svg><use href="#'+id+'"/></svg>'; }
+
+  var toastTimer;
+  function toast(msg){
+    var el = document.getElementById('toast');
+    document.getElementById('toastMsg').textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2400);
+  }
+
+  /* ---------- render modules ---------- */
+  function renderModules(){
+    var rows = document.getElementById('moduleRows');
+    rows.innerHTML = state.modules.map(function(m, i){
+      var showSwitch = '<button type="button" class="switch '+(m.show?'on':'')+(m.locked?' locked':'')+'" '
+        + 'role="switch" aria-checked="'+m.show+'" aria-label="'+esc(m.name)+' 是否显示" '
+        + (m.locked ? 'title="默认打开，前端暂不支持关闭" ' : '')
+        + 'onclick="toggleShow(\''+m.id+'\')"></button>';
+      var showText = m.locked
+        ? '<span class="switch-hint">'+icon('ic-lock')+'默认打开，前端暂不支持关闭</span>'
+        : '<span class="switch-hint">'+(m.show?'展示中':'已隐藏')+'</span>';
+      var known = I18N_OPTIONS.some(function(o){ return o.value===m.i18n; });
+      var i18nOptions = known ? '' : '<option value="'+esc(m.i18n)+'" selected>'+esc(m.i18n)+'</option>';
+      i18nOptions += I18N_OPTIONS.map(function(o){
+        var exists = state.modules.some(function(x){ return x.i18n===o.value; });
+        return '<option value="'+o.value+'" '+(m.i18n===o.value?'selected':'')+' '+(exists && m.i18n!==o.value?'disabled':'')+'>'+esc(o.label)+'</option>';
+      }).join('');
+      var i18nSelect = '<select class="select cell-select mono" aria-label="'+esc(m.name)+' 国际化资源" onchange="changeI18n(\''+m.id+'\',this.value)">'+i18nOptions+'</select>';
+      return '<tr draggable="true" data-index="'+i+'" '
+        + 'ondragstart="dragStart(event,'+i+')" ondragover="dragOver(event,'+i+')" ondragleave="dragLeave(event)" ondrop="dropRow(event,'+i+')" ondragend="dragEnd(event)">'
+        + '<td><div class="order-cell"><span class="drag-handle" title="拖拽排序">'+icon('ic-drag')+'</span>'
+        + '<span class="order-num">'+(i+1)+'</span>'
+        + '<span class="order-arrows"><button type="button" title="上移" '+(i===0?'disabled':'')+' onclick="moveModule('+i+',-1)">'+icon('ic-up')+'</button>'
+        + '<button type="button" title="下移" '+(i===state.modules.length-1?'disabled':'')+' onclick="moveModule('+i+',1)">'+icon('ic-down')+'</button></span></div></td>'
+        + '<td><div class="module-name-cell"><span class="module-icon">'+icon(m.icon)+'</span><div>'
+        + '<div class="module-name">'+esc(m.name)+(m.locked?' <span class="tag tag-gray">系统内置</span>':'')+'</div>'
+        + '<div class="module-sub">'+(m.locked?'终端基础模块':'运营新增模块')+'</div></div></div></td>'
+        + '<td><div class="switch-wrap">'+showSwitch+showText+'</div></td>'
+        + '<td>'+i18nSelect+'</td>'
+        + '</tr>';
+    }).join('');
+    document.getElementById('moduleCount').textContent = state.modules.length + ' 个模块';
+    renderTvCards();
+  }
+
+  function renderTvCards(){
+    var box = document.getElementById('tvCards');
+    var visible = state.modules.filter(function(m){ return m.show; });
+    if(!visible.length){
+      box.innerHTML = '<div class="tv-empty">当前无可见 Setting 模块</div>';
+      return;
+    }
+    box.innerHTML = visible.map(function(m){
+      return '<div class="tv-card" title="'+esc(m.name)+' · '+esc(m.i18n)+'">'
+        + icon(m.icon) + '<span>'+esc(m.name)+'</span></div>';
+    }).join('');
+  }
+
+  function toggleShow(id){
+    var m = state.modules.find(function(x){return x.id===id;});
+    if(!m) return;
+    if(m.locked){
+      toast('【'+m.name+'】是否显示默认打开，前端暂不支持关闭');
+      return;
+    }
+    m.show = !m.show;
+    renderModules();
+  }
+
+  function changeI18n(id, val){
+    var m = state.modules.find(function(x){return x.id===id;});
+    if(!m) return;
+    m.i18n = val;
+    renderModules();
+    toast('已替换【'+m.name+'】国际化资源：' + val);
+  }
+
+  function moveModule(i, dir){
+    var j = i + dir;
+    if(j<0 || j>=state.modules.length) return;
+    var tmp = state.modules[i]; state.modules[i] = state.modules[j]; state.modules[j] = tmp;
+    renderModules();
+  }
+  function dragStart(e,i){ state.dragIndex = i; e.dataTransfer.effectAllowed='move'; e.target.closest('tr').classList.add('dragging'); }
+  function dragOver(e,i){ e.preventDefault(); e.dataTransfer.dropEffect='move'; document.querySelectorAll('#moduleRows tr').forEach(function(r){r.classList.remove('drag-over');}); e.target.closest('tr').classList.add('drag-over'); }
+  function dragLeave(e){ e.target.closest('tr').classList.remove('drag-over'); }
+  function dropRow(e,i){
+    e.preventDefault();
+    var from = state.dragIndex;
+    if(from===null || from===i) return;
+    var item = state.modules.splice(from,1)[0];
+    state.modules.splice(i,0,item);
+    state.dragIndex = null;
+    renderModules();
+  }
+  function dragEnd(e){ state.dragIndex=null; document.querySelectorAll('#moduleRows tr').forEach(function(r){r.classList.remove('dragging','drag-over');}); }
+
+  function resetModules(){
+    state.modules = clone(DEFAULT_MODULES);
+    renderModules();
+    toast('已恢复默认 4 个模块及默认顺序');
+  }
+  /* ---------- module modal ---------- */
+  function openModuleModal(id){
+    state.editingId = id || null;
+    document.getElementById('moduleModalTitle').textContent = id ? '编辑模块' : '新增模块';
+    var m = id ? state.modules.find(function(x){return x.id===id;}) : null;
+    document.getElementById('mName').value = m ? m.name : '';
+    var used = state.modules.map(function(x){return x.i18n;});
+    var sel = document.getElementById('mI18n');
+    sel.innerHTML = '<option value="">请选择国际化资源</option>' + I18N_OPTIONS.map(function(o){
+      return '<option value="'+o.value+'" '+(m && m.i18n===o.value?'selected':'')+' '+(used.indexOf(o.value)>-1 && (!m || m.i18n!==o.value)?'disabled':'')+'>'+esc(o.label)+'</option>';
+    }).join('');
+    state.modalIcon = m ? m.icon : 'ic-star';
+    renderIconPicker();
+    document.getElementById('moduleModal').classList.add('show');
+    setTimeout(function(){ document.getElementById('mName').focus(); }, 30);
+  }
+  function renderIconPicker(){
+    document.getElementById('iconPicker').innerHTML = ICONS.map(function(ic){
+      return '<button type="button" class="icon-option '+(state.modalIcon===ic.id?'selected':'')+'" title="'+ic.label+'" onclick="pickIcon(\''+ic.id+'\')">'+icon(ic.id)+'</button>';
+    }).join('');
+  }
+  function pickIcon(id){ state.modalIcon = id; renderIconPicker(); }
+  function submitModule(){
+    var name = document.getElementById('mName').value.trim();
+    var key = document.getElementById('mI18n').value;
+    if(!name || !key){ toast('请填写模块名称并选择国际化资源'); return; }
+    if(state.editingId){
+      var m = state.modules.find(function(x){return x.id===state.editingId;});
+      m.name = name; m.i18n = key; m.icon = state.modalIcon;
+      toast('已更新模块：' + name);
+    } else {
+      state.modules.push({id:'custom_'+Date.now(), name:name, i18n:key, icon:state.modalIcon, show:true, locked:false});
+      toast('已新增模块：' + name + '（默认显示，排在末尾）');
+    }
+    closeModal('moduleModal');
+    renderModules();
+  }
+  function openI18nModal(){
+    document.getElementById('i18nPreview').innerHTML = state.modules.map(function(m){
+      return '<div class="i18n-item"><div class="k">'+esc(m.i18n)+'</div><div class="v">'+esc(m.name)+'</div></div>';
+    }).join('');
+    document.getElementById('i18nModal').classList.add('show');
+  }
+  function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+  document.querySelectorAll('.modal-mask').forEach(function(mask){
+    mask.addEventListener('click', function(e){ if(e.target===mask) mask.classList.remove('show'); });
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key==='Escape') document.querySelectorAll('.modal-mask.show').forEach(function(m){m.classList.remove('show');});
+  });
+
+  /* ---------- country multi-select ---------- */
+  function renderCountries(){
+    document.getElementById('countryOptions').innerHTML = COUNTRIES.map(function(c){
+      var checked = state.countries.indexOf(c)>-1;
+      return '<label class="dropdown-option"><input type="checkbox" '+(checked?'checked':'')+' onchange="toggleCountryItem(\''+c+'\',this.checked)"/><span>'+c+'</span></label>';
+    }).join('');
+    var trigger = document.getElementById('countryTrigger');
+    var ph = document.getElementById('countryPlaceholder');
+    if(state.countries.length){
+      ph.className = '';
+      ph.innerHTML = state.countries.map(function(c){return '<span class="chip">'+c+'<span class="x" onclick="removeCountry(event,\''+c+'\')">×</span></span>';}).join('');
+    } else {
+      ph.className = 'multi-placeholder';
+      ph.textContent = '请选择(若为空默认为全球)';
+    }
+  }
+  function toggleCountry(){
+    var panel = document.getElementById('countryPanel');
+    var open = panel.classList.toggle('hidden') === false;
+    document.getElementById('countryTrigger').classList.toggle('open', open);
+    document.getElementById('countryTrigger').setAttribute('aria-expanded', String(open));
+  }
+  function toggleCountryItem(c, checked){
+    if(checked){ if(state.countries.indexOf(c)<0) state.countries.push(c); }
+    else { state.countries = state.countries.filter(function(x){return x!==c;}); }
+    renderCountries();
+  }
+  function removeCountry(e,c){ e.stopPropagation(); state.countries = state.countries.filter(function(x){return x!==c;}); renderCountries(); }
+  function clearCountries(e){ e.stopPropagation(); state.countries = []; renderCountries(); }
+  document.addEventListener('click', function(e){
+    if(!document.getElementById('countryBox').contains(e.target)){
+      document.getElementById('countryPanel').classList.add('hidden');
+      document.getElementById('countryTrigger').classList.remove('open');
+    }
+  });
+
+  function syncPlaceholder(sel){ sel.classList.toggle('placeholder', !sel.value); }
+  function markRadio(label){
+    var group = label.closest('.radio-row');
+    group.querySelectorAll('.radio-label').forEach(function(l){ l.classList.remove('checked'); });
+    label.classList.add('checked');
+  }
+
+  /* ---------- views ---------- */
+  function navDemo(el){
+    var hasChevron = el.querySelector('.nav-chevron');
+    if(hasChevron){
+      el.classList.toggle('open');
+      if(el.textContent.indexOf('内容填充')>-1){
+        var sub = el.nextElementSibling;
+        if(sub && sub.classList.contains('nav-sub')) sub.classList.toggle('hidden');
+      }
+      toast('【' + el.textContent.trim() + '】为示意导航，当前原型聚焦内容填充列表');
+    } else {
+      toast('【' + el.textContent.trim() + '】为示意导航，当前原型聚焦内容填充列表');
+    }
+  }
+  function showView(v){
+    document.getElementById('view-form').classList.toggle('hidden', v!=='form');
+    document.getElementById('view-list').classList.toggle('hidden', v!=='list');
+    document.getElementById('crumb').innerHTML = v==='form'
+      ? '<a onclick="showView(\'form\')">内容填充</a><span class="sep">/</span><a onclick="showView(\'form\')">内容填充列表</a><span class="sep">/</span><b>新建</b>'
+      : '<a onclick="showView(\'form\')">内容填充</a><span class="sep">/</span><a onclick="showView(\'form\')">内容填充列表</a><span class="sep">/</span><b>部署方案列表</b>';
+    if(v==='list') renderList();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  function renderList(){
+    var kw = (document.getElementById('listSearch').value || '').trim().toLowerCase();
+    var st = document.getElementById('listStatus').value;
+    var list = SCHEMES.filter(function(s){
+      return (!kw || (s.name+s.plan+s.country).toLowerCase().indexOf(kw)>-1) && (!st || s.status===st);
+    });
+    document.getElementById('listRows').innerHTML = list.map(function(s){
+      return '<tr><td><b>'+esc(s.name)+'</b>'+(s.builtin?' <span class="tag tag-orange">不可删除</span>':'')+'</td>'
+        + '<td>'+esc(s.plan)+'</td><td>'+esc(s.country)+'</td><td>'+esc(s.layout)+'</td><td>'+esc(s.block)+'</td>'
+        + '<td><span class="status-dot '+(s.status==='已生效'?'dot-green':'dot-gray')+'"></span>'+esc(s.status)+'</td>'
+        + '<td class="ops-cell">'
+        + (s.builtin
+            ? '<button class="btn btn-text btn-sm" onclick="showView(\'form\')">编辑配置</button><button class="btn btn-text btn-sm" disabled title="系统内置方案不可删除">删除</button>'
+            : '<button class="btn btn-text btn-sm" onclick="toast(\'示意操作：编辑方案\')">编辑</button><button class="btn btn-danger-text btn-sm" onclick="toast(\'示意操作：删除方案\')">删除</button>')
+        + '</td></tr>';
+    }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--text-3);padding:28px">暂无匹配方案</td></tr>';
+  }
+  function saveConfig(){
+    try{
+      localStorage.setItem('setting_column_deploy_modules', JSON.stringify(state.modules));
+    }catch(e){}
+    toast('保存成功 · Setting 栏目配置已下发（共 '+state.modules.filter(function(m){return m.show;}).length+' 个可见模块）');
+  }
+
+  /* ---------- init ---------- */
+  try{
+    var saved = localStorage.getItem('setting_column_deploy_modules');
+    if(saved){ var parsed = JSON.parse(saved); if(Array.isArray(parsed) && parsed.length) state.modules = parsed; }
+  }catch(e){}
+  // 暴露给内联事件处理器
+  var api = {
+    showView:showView, toast:toast, saveConfig:saveConfig, openI18nModal:openI18nModal,
+    openModuleModal:openModuleModal, closeModal:closeModal, submitModule:submitModule,
+    pickIcon:pickIcon, resetModules:resetModules, toggleShow:toggleShow, changeI18n:changeI18n,
+    moveModule:moveModule, navDemo:navDemo, toggleCountry:toggleCountry,
+    clearCountries:clearCountries, toggleCountryItem:toggleCountryItem, removeCountry:removeCountry,
+    syncPlaceholder:syncPlaceholder, markRadio:markRadio, renderList:renderList,
+    dragStart:dragStart, dragOver:dragOver, dragLeave:dragLeave, dropRow:dropRow, dragEnd:dragEnd
+  };
+  Object.keys(api).forEach(function(k){ window[k] = api[k]; });
+
+  renderCountries();
+  renderModules();
+  renderList();
+})();
+</script>
+</body>
+</html>
