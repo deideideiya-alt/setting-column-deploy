@@ -171,8 +171,12 @@
   .slot-filled.dragging{opacity:.45}
   .slot-filled.drag-over{border-color:var(--primary);box-shadow:0 0 0 2px rgba(22,119,255,.35)}
   .slot-filled .slot-icon{width:26px;height:26px;display:grid;place-items:center;color:inherit}
+  .slot-filled .slot-icon > span{grid-area:1/1;display:grid;place-items:center}
   .slot-filled .slot-icon svg{width:20px;height:20px}
   .slot-filled .slot-icon img{width:24px;height:24px;object-fit:contain;border-radius:3px}
+  .slot-filled .slot-icon .icon-focus{display:none}
+  .slot-filled:hover .slot-icon .icon-blur{display:none}
+  .slot-filled:hover .slot-icon .icon-focus{display:grid}
   .slot-name{font-size:12px;font-weight:500;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px}
   .slot-i18n{font-size:9.5px;color:#606878;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px}
   .slot-move{position:absolute;top:4px;display:flex;gap:2px;opacity:0;transition:opacity .15s}
@@ -202,7 +206,7 @@
   /* ---------- Modal ---------- */
   .modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
   .modal-mask.show{display:flex}
-  .modal{background:#fff;border-radius:8px;width:100%;max-width:520px;box-shadow:0 12px 40px rgba(0,0,0,.2);overflow:visible;animation:pop .18s ease-out}
+  .modal{background:#fff;border-radius:8px;width:100%;max-width:570px;box-shadow:0 12px 40px rgba(0,0,0,.2);overflow:visible;animation:pop .18s ease-out}
   @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
   .modal-head{padding:16px 20px;border-bottom:1px solid var(--border-light);display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:600}
   .modal-close{border:0;background:none;color:var(--text-3);font-size:18px;line-height:1;padding:4px}
@@ -233,17 +237,20 @@
   .search-empty{padding:12px;text-align:center;color:var(--text-3);font-size:12px}
 
   /* icon upload */
-  .icon-upload-row{display:flex;align-items:center;gap:12px}
+  .icon-upload-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .icon-upload-item{border:1px solid var(--border-light);border-radius:6px;padding:12px;background:#fafbfc}
+  .icon-upload-title{font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+  .icon-upload-row{display:flex;align-items:center;gap:10px}
   .icon-preview-box{
-    width:54px;height:54px;border:1px solid var(--border);border-radius:6px;background:#f7f8fa;
-    display:grid;place-items:center;color:#4b5b76;flex:0 0 54px;overflow:hidden;
+    width:48px;height:48px;border:1px solid var(--border);border-radius:6px;background:#fff;
+    display:grid;place-items:center;color:#4b5b76;flex:0 0 48px;overflow:hidden;
   }
-  .icon-preview-box svg{width:24px;height:24px}
-  .icon-preview-box img{width:34px;height:34px;object-fit:contain}
+  .icon-preview-box svg{width:22px;height:22px}
+  .icon-preview-box img{width:32px;height:32px;object-fit:contain}
   .icon-upload-actions{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
   .upload-label{
-    display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1px solid var(--border);
-    border-radius:var(--radius);background:#fff;color:var(--text);font-weight:500;cursor:pointer;transition:all .15s;
+    display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--border);
+    border-radius:var(--radius);background:#fff;color:var(--text);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;
   }
   .upload-label:hover{border-color:var(--primary);color:var(--primary)}
   .upload-label svg{width:14px;height:14px}
@@ -505,7 +512,7 @@
           <div class="notice">
             <svg><use href="#ic-info"/></svg>
             <div>
-              <b>操作说明：</b>直接在预览坑位中<b>左右拖动卡片排序</b>（悬停也可用左右箭头）；<b>双击卡片</b>弹出编辑页，可编辑【模块名称】、搜索选择【国际化资源】（终端展示）并人工上传替换 icon；<br/>
+              <b>操作说明：</b>直接在预览坑位中<b>左右拖动卡片排序</b>（悬停也可用左右箭头）；<b>双击卡片</b>弹出编辑页，可编辑【模块名称】、搜索选择【国际化资源】（终端展示）、分别上传【上焦 icon】与【离焦 icon】（各 1 张图片）并配置【跳转链接】；<br/>
               尾部【+】可新增模块，但<b>总体 block 数量不能超过所选【布局模板】的 block 数量</b>；未人工填充的坑位终端不展示。
             </div>
           </div>
@@ -550,13 +557,34 @@
       </div>
       <div class="field">
         <label class="field-label">icon 图标</label>
-        <div class="icon-upload-row">
-          <div class="icon-preview-box" id="iconPreviewBox"></div>
-          <div class="icon-upload-actions">
-            <label class="upload-label"><svg><use href="#ic-upload"/></svg>上传替换图标<input type="file" id="iconFile" accept="image/*" onchange="uploadIcon(event)" /></label>
-            <button class="btn btn-text btn-sm" onclick="restoreDefaultIcon()">恢复默认图标</button>
+        <div class="icon-upload-grid">
+          <div class="icon-upload-item">
+            <div class="icon-upload-title">上焦 icon <span class="tag tag-blue">选中态</span></div>
+            <div class="icon-upload-row">
+              <div class="icon-preview-box" id="focusIconPreviewBox"></div>
+              <div class="icon-upload-actions">
+                <label class="upload-label"><svg><use href="#ic-upload"/></svg>上传图片<input type="file" id="focusIconFile" accept="image/*" onchange="uploadIcon(event,'focus')" /></label>
+                <button class="btn btn-text btn-sm" onclick="restoreDefaultIcon('focus')">恢复默认</button>
+              </div>
+            </div>
+          </div>
+          <div class="icon-upload-item">
+            <div class="icon-upload-title">离焦 icon <span class="tag tag-gray">未选中态</span></div>
+            <div class="icon-upload-row">
+              <div class="icon-preview-box" id="blurIconPreviewBox"></div>
+              <div class="icon-upload-actions">
+                <label class="upload-label"><svg><use href="#ic-upload"/></svg>上传图片<input type="file" id="blurIconFile" accept="image/*" onchange="uploadIcon(event,'blur')" /></label>
+                <button class="btn btn-text btn-sm" onclick="restoreDefaultIcon('blur')">恢复默认</button>
+              </div>
+            </div>
           </div>
         </div>
+        <span style="font-size:11px;color:var(--text-3)">上焦、离焦各上传 1 张图片（支持 PNG / SVG，建议透明底）；悬停坑位卡片可预览上焦效果</span>
+      </div>
+      <div class="field">
+        <label class="field-label" for="mLink">跳转链接</label>
+        <input class="input" id="mLink" placeholder="如：https://... 或 tclchannel://setting/feedback" />
+        <span style="font-size:11px;color:var(--text-3)">点击该模块后的跳转地址，支持 https 链接或终端 Deeplink，留空则不跳转</span>
       </div>
       <div class="field">
         <label class="field-label">是否显示</label>
@@ -595,10 +623,10 @@
     {name:'【Setting】自定义泳道-6(泳道-9*16-6)', count:6}
   ];
   var DEFAULT_MODULES = [
-    {id:'feedback', name:'Feedback',        i18n:'setting_module_feedback',      icon:'ic-feedback', iconUrl:null, show:true, locked:true},
-    {id:'usermode', name:'User Mode',       i18n:'setting_module_user_mode',     icon:'ic-usermode', iconUrl:null, show:true, locked:true},
-    {id:'about',    name:'About',           i18n:'setting_module_about',         icon:'ic-about',    iconUrl:null, show:true, locked:true},
-    {id:'legal',    name:'Legal & Privacy', i18n:'setting_module_legal_privacy', icon:'ic-legal',    iconUrl:null, show:true, locked:true}
+    {id:'feedback', name:'Feedback',        i18n:'setting_module_feedback',      icon:'ic-feedback', focusIconUrl:null, blurIconUrl:null, link:'', show:true, locked:true},
+    {id:'usermode', name:'User Mode',       i18n:'setting_module_user_mode',     icon:'ic-usermode', focusIconUrl:null, blurIconUrl:null, link:'', show:true, locked:true},
+    {id:'about',    name:'About',           i18n:'setting_module_about',         icon:'ic-about',    focusIconUrl:null, blurIconUrl:null, link:'', show:true, locked:true},
+    {id:'legal',    name:'Legal & Privacy', i18n:'setting_module_legal_privacy', icon:'ic-legal',    focusIconUrl:null, blurIconUrl:null, link:'', show:true, locked:true}
   ];
 
   var state = {
@@ -608,7 +636,8 @@
     dragIndex: null,
     editingId: null,
     modalI18n: '',
-    modalIconUrl: null,
+    modalFocusUrl: null,
+    modalBlurUrl: null,
     modalDefaultIcon: 'ic-star'
   };
 
@@ -662,8 +691,11 @@
     toast('栏目布局已保存：' + document.getElementById('colName').value + ' · 自定义泳道 · ' + n + ' 个 block');
   }
   function saveConfig(){
-    try{ localStorage.setItem('setting_column_deploy_modules', JSON.stringify(state.modules)); }catch(e){}
-    toast('保存成功 · 已填充 ' + state.modules.length + ' 个模块，终端将按当前顺序展示');
+    var stored = true;
+    try{ localStorage.setItem('setting_column_deploy_modules', JSON.stringify(state.modules)); }catch(e){ stored = false; }
+    toast(stored
+      ? '保存成功 · 已填充 ' + state.modules.length + ' 个模块，终端将按当前顺序展示'
+      : '配置已应用 · 图片体积较大，未写入本地缓存');
   }
   function onLaneTypeChange(sel){
     if(sel.value==='自定义泳道') toast('已选择「自定义泳道」，可直接在下方预览坑位配置 Setting 模块');
@@ -690,14 +722,15 @@
     for(var i=0; i<limit; i++){
       var m = state.modules[i];
       if(m){
-        var img = m.iconUrl ? '<img src="'+esc(m.iconUrl)+'" alt="icon" />' : icon(m.icon);
+        var blurImg = m.blurIconUrl ? '<img src="'+esc(m.blurIconUrl)+'" alt="离焦 icon" />' : icon(m.icon);
+        var focusImg = m.focusIconUrl ? '<img src="'+esc(m.focusIconUrl)+'" alt="上焦 icon" />' : (m.blurIconUrl ? '<img src="'+esc(m.blurIconUrl)+'" alt="上焦 icon" />' : icon(m.icon));
         html += '<div class="slot slot-filled" draggable="true" data-index="'+i+'" '
           + 'ondragstart="slotDragStart(event,'+i+')" ondragover="slotDragOver(event,'+i+')" '
           + 'ondragleave="slotDragLeave(event)" ondrop="slotDrop(event,'+i+')" ondragend="slotDragEnd(event)" '
-          + 'ondblclick="openModuleModal('+i+')" title="拖动排序 · 双击编辑">'
+          + 'ondblclick="openModuleModal('+i+')" title="拖动排序 · 双击编辑'+(m.link?' · 跳转：'+esc(m.link):'')+'">'
           + '<div class="slot-move left"><button type="button" title="左移" '+(i===0?'disabled':'')+' onclick="event.stopPropagation();moveSlot('+i+',-1)">'+icon('ic-left')+'</button></div>'
           + '<div class="slot-move right"><button type="button" title="右移" '+(i>=state.modules.length-1?'disabled':'')+' onclick="event.stopPropagation();moveSlot('+i+',1)">'+icon('ic-right')+'</button></div>'
-          + '<div class="slot-icon">'+img+'</div>'
+          + '<div class="slot-icon"><span class="icon-blur">'+blurImg+'</span><span class="icon-focus">'+focusImg+'</span></div>'
           + '<div class="slot-name">'+esc(m.name)+'</div>'
           + '<div class="slot-i18n">'+esc(m.i18n)+'</div>'
           + '</div>';
@@ -754,12 +787,17 @@
     var m = isEdit ? state.modules[idx] : null;
     state.editingId = isEdit ? m.id : null;
     document.getElementById('mName').value = m ? m.name : '';
+    document.getElementById('mLink').value = m && m.link ? m.link : '';
     state.modalI18n = m ? m.i18n : '';
-    state.modalIconUrl = m ? m.iconUrl : null;
+    state.modalFocusUrl = m ? m.focusIconUrl : null;
+    state.modalBlurUrl = m ? m.blurIconUrl : null;
     state.modalDefaultIcon = m ? m.icon : 'ic-star';
+    document.getElementById('focusIconFile').value = '';
+    document.getElementById('blurIconFile').value = '';
     document.getElementById('mI18nSearch').value = state.modalI18n ? (state.modalI18n + ' · ' + i18nLabel(state.modalI18n)) : '';
     renderIconPreview();
     renderI18nOptions('');
+    document.getElementById('i18nPanel').classList.add('hidden');
     var delBtn = document.getElementById('mDeleteBtn');
     delBtn.disabled = !isEdit || m.locked;
     delBtn.title = (!isEdit || m.locked) ? '系统内置模块不可删除' : '删除该模块';
@@ -768,20 +806,33 @@
   }
   function closeModal(id){ document.getElementById(id).classList.remove('show'); document.getElementById('i18nPanel').classList.add('hidden'); }
   function renderIconPreview(){
-    document.getElementById('iconPreviewBox').innerHTML = state.modalIconUrl
-      ? '<img src="'+esc(state.modalIconUrl)+'" alt="icon" />'
+    var focusBox = document.getElementById('focusIconPreviewBox');
+    var blurBox = document.getElementById('blurIconPreviewBox');
+    focusBox.innerHTML = state.modalFocusUrl
+      ? '<img src="'+esc(state.modalFocusUrl)+'" alt="上焦 icon" />'
+      : icon(state.modalDefaultIcon);
+    blurBox.innerHTML = state.modalBlurUrl
+      ? '<img src="'+esc(state.modalBlurUrl)+'" alt="离焦 icon" />'
       : icon(state.modalDefaultIcon);
   }
-  function restoreDefaultIcon(){ state.modalIconUrl = null; renderIconPreview(); toast('已恢复默认 icon 图标'); }
-  function uploadIcon(e){
+  function restoreDefaultIcon(kind){
+    if(kind==='blur') state.modalBlurUrl = null;
+    else state.modalFocusUrl = null;
+    renderIconPreview();
+    toast('已恢复默认【' + (kind==='blur'?'离焦':'上焦') + ' icon】');
+  }
+  function uploadIcon(e, kind){
+    var type = kind==='blur' ? 'blur' : 'focus';
     var file = e.target.files && e.target.files[0];
     if(!file) return;
-    if(!/^image\//.test(file.type)){ toast('请上传图片格式的图标文件'); return; }
+    if(!/^image\//.test(file.type)){ toast('请上传图片格式的图标文件'); e.target.value = ''; return; }
     var reader = new FileReader();
     reader.onload = function(ev){
-      state.modalIconUrl = ev.target.result;
+      var url = ev.target.result;
+      if(type==='blur') state.modalBlurUrl = url;
+      else state.modalFocusUrl = url;
       renderIconPreview();
-      toast('图标已载入，保存后同步至终端预览');
+      toast('【' + (type==='blur'?'离焦':'上焦') + ' icon】已载入，保存后同步至坑位');
     };
     reader.readAsDataURL(file);
     e.target.value = '';
@@ -810,20 +861,26 @@
   }
   function submitModule(){
     var name = document.getElementById('mName').value.trim();
+    var link = document.getElementById('mLink').value.trim();
     if(!name){ document.getElementById('mNameErr').classList.remove('hidden'); return; }
     if(!state.modalI18n){ toast('请搜索并选择【国际化资源】'); openI18nPanel(); return; }
+    if(link && (/\s/.test(link) || !/^([a-zA-Z][a-zA-Z0-9+.-]*:|\/)/.test(link))){
+      toast('跳转链接需以 http(s)://、Deeplink 协议或 / 开头，且不含空格'); return;
+    }
     if(state.modules.some(function(m){ return m.i18n===state.modalI18n && m.id!==state.editingId; })){
       toast('该国际化资源已被其他模块占用，请重新选择'); return;
     }
     if(state.editingId){
       var m = state.modules.find(function(x){return x.id===state.editingId;});
-      m.name = name; m.i18n = state.modalI18n; m.iconUrl = state.modalIconUrl;
+      m.name = name; m.i18n = state.modalI18n;
+      m.focusIconUrl = state.modalFocusUrl; m.blurIconUrl = state.modalBlurUrl; m.link = link;
       toast('已更新模块：' + name);
     } else {
       if(state.modules.length >= maxBlocks()){ toast('已达布局模板 block 上限，无法新增'); return; }
       state.modules.push({
         id:'custom_'+Date.now(), name:name, i18n:state.modalI18n,
-        icon:'ic-star', iconUrl:state.modalIconUrl, show:true, locked:false
+        icon:'ic-star', focusIconUrl:state.modalFocusUrl, blurIconUrl:state.modalBlurUrl,
+        link:link, show:true, locked:false
       });
       toast('已新增模块：' + name);
     }
@@ -858,7 +915,14 @@
     var saved = localStorage.getItem('setting_column_deploy_modules');
     if(saved){
       var parsed = JSON.parse(saved);
-      if(Array.isArray(parsed) && parsed.length) state.modules = parsed.slice(0, maxBlocks());
+      if(Array.isArray(parsed) && parsed.length){
+        state.modules = parsed.slice(0, maxBlocks()).map(function(m){
+          if(m.iconUrl && !m.blurIconUrl){ m.blurIconUrl = m.iconUrl; m.focusIconUrl = m.focusIconUrl || m.iconUrl; }
+          delete m.iconUrl;
+          m.link = m.link || '';
+          return m;
+        });
+      }
     }
   }catch(e){}
   var api = {
