@@ -199,32 +199,6 @@
   .limit-tip{padding:10px 24px 0;color:var(--text-3);font-size:11.5px;display:flex;align-items:center;gap:6px}
   .limit-tip.warn{color:#d46b08}
 
-  /* ---------- Terminal preview ---------- */
-  .preview-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-  .preview-hint{font-size:12px;color:var(--text-3)}
-  .tv-frame{background:#0c0e14;border-radius:10px;padding:22px 26px 20px;color:#e9ecf2;box-shadow:0 10px 30px rgba(12,14,20,.22)}
-  .tv-userbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:26px}
-  .tv-user-left{display:flex;align-items:center;gap:12px}
-  .tv-avatar{width:36px;height:36px;border-radius:50%;background:#2a2e3a;display:grid;place-items:center;color:#9aa1b0}
-  .tv-avatar svg{width:18px;height:18px}
-  .tv-name{font-size:14px;font-weight:600;color:#f2f4f8}
-  .tv-mail{font-size:10px;color:#7d8392;margin-top:2px}
-  .tv-manage{border:1px solid #363b49;background:#1b1e28;color:#c9cdd8;border-radius:4px;padding:5px 12px;font-size:10px}
-  .tv-settings{border:1px solid rgba(255,255,255,.28);border-radius:4px;padding:12px 14px 10px;background:rgba(255,255,255,.015)}
-  .tv-settings-title{font-size:12.5px;font-weight:700;color:#fff;margin:0 0 11px}
-  .tv-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-  .tv-card{
-    height:76px;background:#161922;border:1px solid #232733;border-radius:4px;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
-    color:#8c93a3;transition:all .18s;
-  }
-  .tv-card svg{width:20px;height:20px}
-  .tv-card img{width:20px;height:20px;object-fit:contain;border-radius:2px}
-  .tv-card span{font-size:11.5px;letter-spacing:.1px}
-  .tv-card:hover{color:#fff;border-color:#495063}
-  .tv-footer{font-size:9.5px;color:#686e7d;margin-top:11px}
-  .tv-empty{font-size:11px;color:#7d8392;padding:18px;text-align:center}
-
   /* ---------- Modal ---------- */
   .modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
   .modal-mask.show{display:flex}
@@ -546,33 +520,6 @@
           <div class="limit-tip" id="limitTip"></div>
         </div>
 
-        <!-- 终端展示预览 -->
-        <div class="card">
-          <div class="section-title preview-head">
-            <span style="display:inline-flex;align-items:center;gap:8px"><span class="bar"></span>终端 Setting 展示预览 <span class="tag tag-gray">账号页</span></span>
-            <span class="preview-hint">仅展示已填充坑位，与拖动排序、国际化资源、图标实时联动</span>
-          </div>
-          <div class="section-body">
-            <div class="tv-frame" aria-label="终端账号页 Settings 预览">
-              <div class="tv-userbar">
-                <div class="tv-user-left">
-                  <div class="tv-avatar"><svg><use href="#ic-user"/></svg></div>
-                  <div>
-                    <div class="tv-name">Username</div>
-                    <div class="tv-mail">user***@gmail.com &nbsp;&nbsp; ID: 10001439</div>
-                  </div>
-                </div>
-                <button class="tv-manage" type="button" onclick="toast('终端交互示意：Manage Account')">Manage Account</button>
-              </div>
-              <div class="tv-settings">
-                <div class="tv-settings-title">Settings</div>
-                <div class="tv-cards" id="tvCards"></div>
-                <div class="tv-footer">If you have any questions, please contact us at tcl.channel@tcl.com.</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
         <div class="footer-actions">
           <button class="btn" onclick="showView('layout')">上一步：栏目布局</button>
           <button class="btn btn-primary" onclick="saveConfig()">保存配置</button>
@@ -770,7 +717,6 @@
     tip.textContent = state.modules.length>=limit
       ? '已达到布局模板允许的 ' + limit + ' 个 block 上限；如需新增，请先删除已有模块或切换更大 block 数的模板。'
       : '还可新增 ' + (limit - state.modules.length) + ' 个模块；未填充的坑位终端不展示。';
-    renderTvCards();
   }
 
   function slotDragStart(e,i){ state.dragIndex=i; e.dataTransfer.effectAllowed='move'; e.currentTarget.classList.add('dragging'); }
@@ -792,19 +738,6 @@
     if(j<0 || j>=state.modules.length) return;
     var tmp=state.modules[i]; state.modules[i]=state.modules[j]; state.modules[j]=tmp;
     renderSlots();
-  }
-
-  function renderTvCards(){
-    var box = document.getElementById('tvCards');
-    if(!state.modules.length){
-      box.innerHTML = '<div class="tv-empty">当前无已填充模块，终端不展示 Setting 卡片</div>';
-      return;
-    }
-    box.innerHTML = state.modules.map(function(m){
-      var inner = m.iconUrl ? '<img src="'+esc(m.iconUrl)+'" alt="icon" />' : icon(m.icon);
-      return '<div class="tv-card" title="'+esc(m.name)+' · '+esc(m.i18n)+'">'
-        + inner + '<span>'+esc(i18nLabel(m.i18n))+'</span></div>';
-    }).join('');
   }
 
   function resetModules(){
